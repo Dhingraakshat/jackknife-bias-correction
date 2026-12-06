@@ -1,0 +1,338 @@
+---
+title: "Jackknife estimation of $\\theta^2$ for Bernoulli data"
+author: "Akshat Dhingra"
+date: "December 2026"
+output:
+  html_document:
+    toc: true
+    number_sections: true
+---
+
+```{r setup, include = FALSE}
+knitr::opts_chunk$set(echo = TRUE, message = FALSE, warning = FALSE)
+```
+
+# Introduction
+
+In this study we look at a simple case where the maximum likelihood estimator (MLE) is biased, and we check if the jackknife can fix this bias.
+
+Let $X_1, \dots, X_n$ be iid Bernoulli($\theta$). We want to estimate $\theta^2$. A natural estimator is the MLE $\bar X^2$. We know that $\bar X$ is unbiased for $\theta$, but this does not mean that $\bar X^2$ is unbiased for $\theta^2$. The jackknife (Quenouille, 1956) is a general method to reduce the bias of an estimator, by recomputing it many times with one observation removed.
+
+The study has two parts:
+
+1. Run a Monte Carlo experiment ($M = 10000$ replications) for several values of $n$ and $\theta$ to show that the MLE $\bar X^2$ is biased for $\theta^2$, and compute its MSE.
+2. For each of the $M$ Monte Carlo samples, compute the jackknife estimator based on the MLE, and compare its bias and MSE with those of the MLE.
+
+Before the simulation, in Section 2 we derive the bias of the MLE and the jackknife estimator in closed form (see also Exercise 7.66 in Casella and Berger). This gives us exact values that we can use to check the simulation results.
+
+# Theory
+
+## The MLE and its bias
+
+Let $S = \sum_{i=1}^n X_i$ be the number of ones in the sample, so $\bar X = S/n$. Since $\bar X$ is the MLE of $\theta$, by the invariance property of the MLE the MLE of $\theta^2$ is
+
+$$T_n = \bar X^2 = \left(\frac{S}{n}\right)^2 .$$
+
+We know that $E[\bar X] = \theta$ and $\text{Var}(\bar X) = \theta(1-\theta)/n$. Using $E[Y^2] = \text{Var}(Y) + (E[Y])^2$ with $Y = \bar X$ we get
+
+$$E[\bar X^2] = \frac{\theta(1-\theta)}{n} + \theta^2 .$$
+
+So the bias of the MLE is
+
+$$\text{Bias}(\bar X^2) = \frac{\theta(1-\theta)}{n} > 0 \quad \text{for } 0 < \theta < 1 .$$
+
+The MLE always overestimates $\theta^2$. The bias goes to zero when $n \to \infty$, but it is never exactly zero for a finite sample. It is largest for $\theta = 0.5$ and it is the same for $\theta$ and $1-\theta$.
+
+## The jackknife estimator
+
+Let $T_{(i)}$ be the same estimator computed on the $n-1$ observations left after removing $X_i$. The one-step jackknife estimator is
+
+$$JK(T_n) = n T_n - \frac{n-1}{n} \sum_{i=1}^n T_{(i)} .$$
+
+This can also be written as $JK(T_n) = T_n - \widehat{\text{bias}}$, where $\widehat{\text{bias}} = (n-1)\left(\frac{1}{n}\sum_i T_{(i)} - T_n\right)$. The idea is simple: with less data the estimator is more biased, so the change we see when we remove one observation tells us something about the size of the bias. We then remove this estimated bias from $T_n$.
+
+## Closed form for Bernoulli data
+
+With 0/1 data there are only two possible values of $T_{(i)}$:
+
+* if $X_i = 1$ (this happens $S$ times), then $T_{(i)} = \left(\frac{S-1}{n-1}\right)^2$;
+* if $X_i = 0$ (this happens $n - S$ times), then $T_{(i)} = \left(\frac{S}{n-1}\right)^2$.
+
+So
+
+$$\sum_{i=1}^n T_{(i)} = \frac{S(S-1)^2 + (n-S)S^2}{(n-1)^2}.$$
+
+Putting this into the definition and writing everything over $n(n-1)$:
+
+$$JK(T_n) = \frac{S^2 (n-1) - S(S-1)^2 - (n-S)S^2}{n(n-1)} .$$
+
+Expanding the numerator, $nS^2 - S^2 - S^3 + 2S^2 - S - nS^2 + S^3 = S^2 - S$. So
+
+$$JK(T_n) = \frac{S(S-1)}{n(n-1)} .$$
+
+An equivalent form is $JK(T_n) = \bar X^2 - \dfrac{\bar X(1-\bar X)}{n-1}$. This shows clearly that the jackknife takes the MLE and subtracts an estimate of its bias $\theta(1-\theta)/n$.
+
+The formula also has a simple meaning. $\theta^2$ is the probability that two independent trials are both equal to 1. $S(S-1)/(n(n-1))$ is the share of ordered pairs of *different* observations where both are 1. The MLE $(S/n)^2$ also counts pairs of an observation with itself, and every 1 paired with itself is always a "success". This is where the upward bias comes from.
+
+## The jackknife estimator is unbiased
+
+$S \sim \text{Binomial}(n, \theta)$, so $E[S] = n\theta$ and $\text{Var}(S) = n\theta(1-\theta)$. Then
+
+$$E[S^2] = n\theta(1-\theta) + n^2\theta^2,$$
+
+$$E[S(S-1)] = E[S^2] - E[S] = n^2\theta^2 - n\theta^2 = n(n-1)\theta^2 .$$
+
+Therefore
+
+$$E[JK(T_n)] = \frac{n(n-1)\theta^2}{n(n-1)} = \theta^2 .$$
+
+For Bernoulli data the jackknife removes the bias **completely**, for every $n \ge 2$ and every $\theta$. In general the jackknife only removes the term of order $1/n$ of the bias. Here the bias of the MLE is exactly $\theta(1-\theta)/n$, with no higher order terms, so all of it is removed.
+
+## What about the MSE?
+
+Unbiased does not mean better. Recall that
+
+$$\text{MSE} = \text{Bias}^2 + \text{Variance}.$$
+
+The jackknife has zero bias, but subtracting the estimated bias adds some extra variability. So it is not clear from theory alone which estimator has the smaller MSE. This is the main question of the simulation.
+
+# Simulation design
+
+* True values of $\theta$: 0.2, 0.5 and 0.8 (small, middle and large).
+* Sample sizes $n$: 5, 10, 30 and 100.
+* Monte Carlo replications: $M = 10000$ for each of the 12 combinations.
+
+For each replication we generate a sample, compute the MLE and the jackknife estimator (using the leave-one-out definition, not the closed form), and store both. Then for each estimator $\hat\psi$ we compute
+
+$$\widehat{\text{Bias}} = \frac{1}{M}\sum_{m=1}^M \hat\psi_m - \theta^2, \qquad \widehat{\text{MSE}} = \frac{1}{M}\sum_{m=1}^M (\hat\psi_m - \theta^2)^2 .$$
+
+Since these are also estimates, we report the Monte Carlo standard error of the bias, $\text{sd}(\hat\psi_m)/\sqrt{M}$. A simulated bias is considered compatible with a value if it is within about 2 standard errors of it.
+
+# Code
+
+## Functions
+
+```{r functions}
+# Jackknife estimator based on the MLE, using the leave-one-out definition
+jackknife <- function(x) {
+  n   <- length(x)
+  Tn  <- mean(x)^2                                # MLE on the full sample
+  T_i <- sapply(1:n, function(i) mean(x[-i])^2)   # MLE without observation i
+  n * Tn - (n - 1) / n * sum(T_i)
+}
+
+# One Monte Carlo experiment for a fixed theta and n
+run_scenario <- function(theta, n, M) {
+  mle <- numeric(M)
+  jk  <- numeric(M)
+  for (m in 1:M) {
+    x      <- rbinom(n, 1, theta)
+    mle[m] <- mean(x)^2
+    jk[m]  <- jackknife(x)
+  }
+  truth <- theta^2
+  data.frame(
+    theta       = theta,
+    n           = n,
+    bias_mle    = mean(mle) - truth,
+    mse_mle     = mean((mle - truth)^2),
+    bias_jk     = mean(jk) - truth,
+    mse_jk      = mean((jk - truth)^2),
+    bias_theory = theta * (1 - theta) / n,
+    se_bias_mle = sd(mle) / sqrt(M),
+    se_bias_jk  = sd(jk)  / sqrt(M)
+  )
+}
+
+# Exact bias and MSE, computed from the Binomial(n, theta) distribution of S
+exact_values <- function(theta, n) {
+  s   <- 0:n
+  p   <- dbinom(s, n, theta)
+  mle <- (s / n)^2
+  jk  <- s * (s - 1) / (n * (n - 1))
+  data.frame(
+    theta         = theta,
+    n             = n,
+    exact_mse_mle = sum(p * (mle - theta^2)^2),
+    exact_mse_jk  = sum(p * (jk  - theta^2)^2)
+  )
+}
+```
+
+## Check of the closed form
+
+Before the simulation we check on a small example that the leave-one-out jackknife gives the same value as $S(S-1)/(n(n-1))$.
+
+```{r check}
+x <- c(1, 1, 0, 1)
+S <- sum(x); n <- length(x)
+c(MLE = mean(x)^2, jackknife = jackknife(x), closed_form = S * (S - 1) / (n * (n - 1)))
+```
+
+The MLE is 0.5625 and the jackknife moves it down to 0.5, which is the same as the closed form.
+
+## Monte Carlo simulation
+
+```{r simulation}
+set.seed(2026)
+M      <- 10000
+thetas <- c(0.2, 0.5, 0.8)
+ns     <- c(5, 10, 30, 100)
+
+results <- data.frame()
+for (theta in thetas) {
+  for (n in ns) {
+    results <- rbind(results, run_scenario(theta, n, M))
+  }
+}
+
+exact <- data.frame()
+for (theta in thetas) {
+  for (n in ns) {
+    exact <- rbind(exact, exact_values(theta, n))
+  }
+}
+results <- merge(results, exact, by = c("theta", "n"))
+results <- results[order(results$theta, results$n), ]   # sort rows by theta, then n
+rownames(results) <- NULL
+```
+
+# Results
+
+## Task 1: the MLE is biased
+
+```{r table-task1}
+tab1 <- data.frame(
+  theta           = results$theta,
+  n               = results$n,
+  bias_MLE        = results$bias_mle,
+  MC_SE           = results$se_bias_mle,
+  theoretical     = results$bias_theory,
+  bias_in_SE      = results$bias_mle / results$se_bias_mle,
+  MSE_MLE         = results$mse_mle,
+  exact_MSE_MLE   = results$exact_mse_mle
+)
+knitr::kable(tab1, digits = 5,
+             caption = "Table 1. Simulated bias and MSE of the MLE, compared with the theoretical bias and the exact MSE.")
+```
+
+In every scenario the simulated bias of the MLE is positive and more than 2 Monte Carlo standard errors above 0 (between about `r round(min(tab1$bias_in_SE), 1)` and `r round(max(tab1$bias_in_SE), 1)` standard errors). So the bias is not a product of chance. The simulated values are also close to the theoretical bias $\theta(1-\theta)/n$, and the simulated MSE is close to the exact MSE.
+
+As expected from the formula, the bias is largest for $\theta = 0.5$, it is about the same for $\theta = 0.2$ and $\theta = 0.8$, and it gets smaller as $n$ grows.
+
+## Task 2: jackknife against MLE
+
+```{r table-task2}
+tab2 <- data.frame(
+  theta       = results$theta,
+  n           = results$n,
+  bias_MLE    = results$bias_mle,
+  bias_JK     = results$bias_jk,
+  MC_SE_JK    = results$se_bias_jk,
+  MSE_MLE     = results$mse_mle,
+  MSE_JK      = results$mse_jk,
+  exact_MSE_MLE = results$exact_mse_mle,
+  exact_MSE_JK  = results$exact_mse_jk,
+  MSE_ratio   = results$mse_jk / results$mse_mle
+)
+# scenario(s) where the jackknife bias is outside 2 Monte Carlo standard errors
+out_rows <- results[abs(results$bias_jk) >= 2 * results$se_bias_jk, ]
+out_row  <- out_rows[1, ]
+
+knitr::kable(tab2, digits = 5,
+             caption = "Table 2. Bias and MSE of the MLE and of the jackknife estimator, with the exact MSE of both. MSE_ratio below 1 means the jackknife is better.")
+```
+
+```{r plot-mse, fig.width = 10, fig.height = 4, fig.cap = "Figure 1. Simulated MSE of the MLE (red) and of the jackknife (blue) as a function of n (log scales)."}
+par(mfrow = c(1, 3))
+for (th in thetas) {
+  r <- results[results$theta == th, ]
+  plot(r$n, r$mse_mle, type = "b", col = "red", log = "xy", pch = 16,
+       ylim = range(c(r$mse_mle, r$mse_jk)),
+       xlab = "n (sample size)", ylab = "MSE", main = paste("theta =", th))
+  lines(r$n, r$mse_jk, type = "b", col = "blue", pch = 17)
+  legend("topright", c("MLE", "Jackknife"), col = c("red", "blue"),
+         pch = c(16, 17), lty = 1)
+}
+```
+
+```{r plot-ratio, fig.width = 6, fig.height = 4, fig.cap = "Figure 2. MSE of the jackknife divided by MSE of the MLE. Below the dashed line the jackknife is better."}
+plot(NULL, xlim = range(ns), ylim = range(results$mse_jk / results$mse_mle),
+     log = "x", xlab = "n (sample size)", ylab = "MSE(JK) / MSE(MLE)")
+abline(h = 1, lty = 2)
+cols <- c("darkgreen", "purple", "orange")
+for (k in seq_along(thetas)) {
+  r <- results[results$theta == thetas[k], ]
+  lines(r$n, r$mse_jk / r$mse_mle, type = "b", col = cols[k], pch = 16)
+}
+legend("bottomright", paste("theta =", thetas), col = cols, pch = 16, lty = 1)
+```
+
+**Bias.** The bias of the jackknife is very close to zero in all scenarios. In `r sum(abs(results$bias_jk) < 2 * results$se_bias_jk)` out of 12 scenarios it is within 2 Monte Carlo standard errors of 0. This agrees with the result of Section 2.4. With 12 comparisons it is normal that one of them falls a little outside 2 standard errors only by chance. In our case this happens for $\theta =$ `r out_row$theta`, $n =$ `r out_row$n`. In the same scenario the bias of the MLE is also lower than its theoretical value by a similar amount (`r round(out_row$bias_mle, 5)` against `r round(out_row$bias_theory, 5)`). This is expected, because both estimators are computed on the same simulated samples, so they share the same random noise. The exact calculation in Section 2.4 shows that the true bias of the jackknife is zero.
+
+**MSE.** Here the picture depends on $\theta$:
+
+* For $\theta = 0.2$ the jackknife has a clearly smaller MSE, especially for small $n$ (for $n = 5$ the MSE is about `r round(100 * (1 - results$mse_jk[results$theta == 0.2 & results$n == 5] / results$mse_mle[results$theta == 0.2 & results$n == 5]))`% lower).
+* For $\theta = 0.5$ the two estimators are almost the same. The exact values in Table 2 show a very small advantage for the jackknife.
+* For $\theta = 0.8$ the MLE has the smaller MSE, even if it is biased. For $n = 5$ the MSE of the jackknife is about `r round(100 * (results$mse_jk[results$theta == 0.8 & results$n == 5] / results$mse_mle[results$theta == 0.8 & results$n == 5] - 1))`% higher.
+* For $n = 100$ all the differences become very small, because the bias of the MLE is already tiny.
+
+## Exact MSE for all values of $\theta$
+
+The simulation used only three values of $\theta$. Since the exact MSE can be computed from the Binomial distribution, we can also look at all values of $\theta$ between 0 and 1 and see where the jackknife stops being better than the MLE.
+
+```{r exact-curve, fig.width = 10, fig.height = 4, fig.cap = "Figure 3. Exact MSE of the MLE (red) and of the jackknife (blue) for all values of theta. The dashed line shows where the two curves cross."}
+theta_grid <- seq(0.01, 0.99, by = 0.005)
+n_vals     <- c(5, 10)
+crossover  <- numeric(length(n_vals))
+
+par(mfrow = c(1, 2))
+for (j in seq_along(n_vals)) {
+  nn <- n_vals[j]
+  ex <- do.call(rbind, lapply(theta_grid, exact_values, n = nn))
+
+  # theta where the jackknife goes from better (or equal) to worse
+  d <- ex$exact_mse_jk - ex$exact_mse_mle
+  k <- which(d[-length(d)] <= 0 & d[-1] > 0)[1]
+  crossover[j] <- (theta_grid[k] + theta_grid[k + 1]) / 2
+
+  plot(theta_grid, ex$exact_mse_mle, type = "l", col = "red", lwd = 2,
+       ylim = range(c(ex$exact_mse_mle, ex$exact_mse_jk)),
+       xlab = "theta", ylab = "exact MSE", main = paste("n =", nn))
+  lines(theta_grid, ex$exact_mse_jk, col = "blue", lwd = 2)
+  abline(v = crossover[j], lty = 2, col = "grey40")
+  legend("topleft", c("MLE", "Jackknife"), col = c("red", "blue"), lwd = 2)
+}
+```
+
+The two curves cross at about $\theta =$ `r round(crossover[1], 2)` for $n = 5$ and at about $\theta =$ `r round(crossover[2], 2)` for $n = 10$. For smaller values of $\theta$ the jackknife has the smaller MSE, and for larger values the MLE is better. This agrees with the three cases in Table 2, and it shows that the result is not only true for the three values of $\theta$ we chose for the simulation.
+
+# Discussion
+
+The results show a clear bias and variance trade-off. The jackknife removes the bias, but it does not always reduce the MSE.
+
+A simple way to understand why the result depends on $\theta$ is to look at how big the bias is compared to the variance of the MLE. The squared bias is $\theta^2(1-\theta)^2/n^2$, which is the same for $\theta = 0.2$ and $\theta = 0.8$. The variance of $\bar X^2$, instead, is much larger for $\theta = 0.8$ than for $\theta = 0.2$. By the delta method it is about $4\theta^3(1-\theta)/n$. For example, with $n = 5$:
+
+* for $\theta = 0.2$ the squared bias is about 0.001 and the variance is about 0.005, so the bias is a large part of the MSE;
+* for $\theta = 0.8$ the squared bias is still about 0.001, but the variance is about 0.08, so the bias is only a very small part of the MSE.
+
+When the bias is a large part of the error (small $\theta$), removing it helps a lot, and this is more than the extra variance added by the correction. When the bias is only a small part of the error (large $\theta$), removing it does not help much, and the extra variance of the correction term $\bar X(1-\bar X)/(n-1)$ makes the total error larger.
+
+The simulation also confirms the theory in Section 2. The simulated bias of the MLE matches $\theta(1-\theta)/n$, the simulated bias of the jackknife is compatible with zero, and the simulated MSE values are close to the exact ones computed from the Binomial distribution.
+
+Some limits of this study: the simulation used only three values of $\theta$ and four values of $n$, and the Monte Carlo results have some random error (this is why we report standard errors). For this reason we also computed the exact MSE for all values of $\theta$ (Figure 3), which does not depend on simulation. We only studied the Bernoulli case. For other models and other estimators the jackknife usually reduces the bias but does not remove it completely.
+
+# Conclusion
+
+1. The MLE $\bar X^2$ is a biased estimator of $\theta^2$, with bias $\theta(1-\theta)/n$. The Monte Carlo simulation shows this clearly and gives values very close to the theory.
+2. For Bernoulli data the jackknife estimator has the simple form $S(S-1)/(n(n-1))$ and it is exactly unbiased. The simulation confirms that its bias is compatible with zero.
+3. Being unbiased does not always mean having a smaller MSE. The jackknife is better for small $\theta$, about the same for $\theta = 0.5$, and worse for large $\theta$, mostly when $n$ is small. The exact calculation shows that the jackknife is better when $\theta$ is below about `r round(crossover[1], 2)` (for $n = 5$). For large $n$ the MLE and the jackknife are almost equivalent.
+
+# References
+
+* Casella, G. and Berger, R. L. (2002). *Statistical Inference*, 2nd edition. Duxbury. Exercise 7.66.
+* Quenouille, M. H. (1956). Notes on bias in estimation. *Biometrika*, 43(3/4), pp. 353-360.
+
+# Reproducibility
+
+All results can be reproduced by knitting this file. The random seed is fixed with `set.seed(2026)` in Section 4.3. This report was produced with `r R.version.string`.
